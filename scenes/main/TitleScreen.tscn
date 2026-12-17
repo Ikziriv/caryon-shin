@@ -1,0 +1,75 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/TitleScreen.gd" id="1_title"]
+[ext_resource type="PackedScene" path="res://scenes/world/Neighborhood.tscn" id="2_neighborhood"]
+[ext_resource type="Shader" path="res://shaders/cozy_sky.gdshader" id="3_sky"]
+[ext_resource type="Shader" path="res://shaders/neighborhood_ground.gdshader" id="4_ground"]
+[ext_resource type="Script" path="res://scripts/world/AmbientLife.gd" id="5_ambient"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sky"]
+shader = ExtResource("3_sky")
+
+[sub_resource type="Sky" id="Sky_title"]
+sky_material = SubResource("ShaderMaterial_sky")
+
+[sub_resource type="Environment" id="Environment_title"]
+background_mode = 2
+sky = SubResource("Sky_title")
+ambient_light_source = 3
+ambient_light_color = Color(0.75, 0.86, 0.98, 1)
+ambient_light_sky_contribution = 0.75
+ambient_light_energy = 0.65
+tonemap_mode = 2
+tonemap_exposure = 1.05
+tonemap_white = 1.15
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.76, 0.88, 0.97, 1)
+fog_density = 0.45
+fog_sky_affect = 0.15
+fog_depth_begin = 28.0
+fog_depth_end = 95.0
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
+size = Vector2(120, 120)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ground"]
+shader = ExtResource("4_ground")
+
+[node name="TitleScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_title")
+
+[node name="Backdrop3D" type="Node3D" parent="."]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="Backdrop3D"]
+environment = SubResource("Environment_title")
+
+[node name="SunLight" type="DirectionalLight3D" parent="Backdrop3D"]
+transform = Transform3D(0.766044, -0.454519, 0.454519, 0, 0.707107, 0.707107, -0.642788, -0.541675, 0.541675, 0, 24, 0)
+light_color = Color(1, 0.945098, 0.823529, 1)
+light_energy = 1.3
+shadow_enabled = true
+
+[node name="GroundMesh" type="MeshInstance3D" parent="Backdrop3D"]
+mesh = SubResource("PlaneMesh_ground")
+surface_material_override/0 = SubResource("ShaderMaterial_ground")
+
+[node name="Neighborhood" parent="Backdrop3D" instance=ExtResource("2_neighborhood")]
+
+[node name="AmbientLife" type="Node3D" parent="Backdrop3D"]
+script = ExtResource("5_ambient")
+
+[node name="OrbitPivot" type="Node3D" parent="Backdrop3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.0, 2.2, -5.0)
+
+[node name="ShowcaseCamera" type="Camera3D" parent="Backdrop3D/OrbitPivot"]
+transform = Transform3D(0.965926, -0.0669873, 0.25, 0, 0.965926, 0.258819, -0.258819, -0.25, 0.933013, 3.2, 3.2, 12.5)
+current = true
+fov = 55.0
+far = 160.0

@@ -1,0 +1,290 @@
+[gd_scene load_steps=20 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/player/Player.tscn" id="1_player"]
+[ext_resource type="PackedScene" path="res://scenes/ui/HUD.tscn" id="2_hud"]
+[ext_resource type="PackedScene" path="res://scenes/world/Neighborhood.tscn" id="3_neighborhood"]
+[ext_resource type="Shader" path="res://shaders/cozy_sky.gdshader" id="4_sky_shader"]
+[ext_resource type="Shader" path="res://shaders/neighborhood_ground.gdshader" id="5_ground_shader"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/NPC.tscn" id="6_npc"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/CollectibleSnack.tscn" id="7_snack"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/InteractableClue.tscn" id="8_clue"]
+[ext_resource type="Script" path="res://scripts/world/AmbientLife.gd" id="9_ambient"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/SnackStand.tscn" id="10_stand"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/BounceToy.tscn" id="11_bounce"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/RestBench.tscn" id="12_rest"]
+[ext_resource type="Script" path="res://scripts/world/ObjectiveBeacon.gd" id="13_beacon"]
+[ext_resource type="Script" path="res://scripts/world/ChunkLoader.gd" id="14_chunks"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sky"]
+shader = ExtResource("4_sky_shader")
+shader_parameter/sky_top_color = Color(0.24, 0.58, 0.92, 1)
+shader_parameter/sky_horizon_color = Color(0.76, 0.9, 0.99, 1)
+shader_parameter/ground_horizon_color = Color(0.84, 0.88, 0.8, 1)
+shader_parameter/ground_bottom_color = Color(0.55, 0.72, 0.44, 1)
+shader_parameter/cloud_lit_color = Color(1, 0.99, 0.96, 1)
+shader_parameter/cloud_shadow_color = Color(0.76, 0.86, 0.96, 1)
+shader_parameter/cloud_coverage = 0.46
+shader_parameter/cloud_softness = 0.14
+shader_parameter/cloud_speed = 0.004
+
+[sub_resource type="Sky" id="Sky_main"]
+sky_material = SubResource("ShaderMaterial_sky")
+
+[sub_resource type="Environment" id="Environment_main"]
+background_mode = 2
+sky = SubResource("Sky_main")
+ambient_light_source = 3
+ambient_light_color = Color(0.75, 0.86, 0.98, 1)
+ambient_light_sky_contribution = 0.75
+ambient_light_energy = 0.65
+tonemap_mode = 2
+tonemap_exposure = 1.05
+tonemap_white = 1.15
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.76, 0.88, 0.97, 1)
+fog_density = 0.45
+fog_sky_affect = 0.15
+fog_depth_begin = 28.0
+fog_depth_end = 95.0
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ground"]
+size = Vector3(120, 1, 120)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
+size = Vector2(120, 120)
+subdivide_width = 16
+subdivide_depth = 16
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ground"]
+render_priority = 0
+shader = ExtResource("5_ground_shader")
+
+[node name="Main" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_main")
+
+[node name="LightmapGI" type="LightmapGI" parent="."]
+quality = 1
+bounces = 2
+directional = false
+environment_mode = 1
+use_bicubic = true
+
+[node name="SunLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.766044, -0.454519, 0.454519, 0, 0.707107, 0.707107, -0.642788, -0.541675, 0.541675, 0, 24, 0)
+light_color = Color(1, 0.945098, 0.823529, 1)
+light_energy = 1.3
+shadow_enabled = true
+shadow_bias = 0.035
+shadow_normal_bias = 1.1
+shadow_blur = 2.0
+directional_shadow_mode = 1
+directional_shadow_max_distance = 75.0
+
+[node name="SkyBounceFill" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.766044, -0.321394, -0.55667, 0, 0.866025, -0.5, 0.642788, -0.383022, -0.663414, 0, 14, 0)
+light_color = Color(0.66, 0.82, 1, 1)
+light_energy = 0.24
+shadow_enabled = false
+
+[node name="Ground" type="StaticBody3D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Ground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+shape = SubResource("BoxShape3D_ground")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Ground"]
+gi_mode = 1
+mesh = SubResource("PlaneMesh_ground")
+surface_material_override/0 = SubResource("ShaderMaterial_ground")
+
+[node name="Neighborhood" parent="." instance=ExtResource("3_neighborhood")]
+
+[node name="AmbientLife" type="Node3D" parent="."]
+script = ExtResource("9_ambient")
+
+[node name="ObjectiveBeacon" type="Node3D" parent="."]
+script = ExtResource("13_beacon")
+
+[node name="ChunkLoader" type="Node" parent="."]
+script = ExtResource("14_chunks")
+
+[node name="Interactables" type="Node3D" parent="."]
+
+[node name="MomNPC" parent="Interactables" instance=ExtResource("6_npc")]
+transform = Transform3D(0.866025, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866025, -4.1, 0, -1.5)
+npc_id = "mom"
+display_name = "Mom"
+role_title = "Front Yard Gate"
+visual_kind = "person"
+primary_color = Color(0.91, 0.54, 0.41, 1)
+secondary_color = Color(0.35, 0.5, 0.65, 1)
+dialogue_lines = PackedStringArray("Kenta! {pet} slipped past the wooden gate just a minute ago.", "Check the muddy paw prints down the lane—they head straight toward the park swings!")
+quest_event_id = "talked_to_mom"
+secondary_quest_event_id = "returned_to_yard"
+secondary_dialogue_lines = PackedStringArray("Whoa, you found all the Robo-Beetle parts AND brought {pet} home safely!", "You're the best Neighborhood Explorer ever, Kenta! Let's celebrate with snacks!")
+clue_id = "clue_mom_gate"
+clue_title = "Mom's Sighting at the Gate"
+clue_location = "Front Yard"
+clue_summary = "Mom saw {pet} dash through the front gate heading north down the sandy lane."
+xp_reward = 25
+
+[node name="NeighborNPC" parent="Interactables" instance=ExtResource("6_npc")]
+transform = Transform3D(-0.707107, 0, -0.707107, 0, 1, 0, 0.707107, 0, -0.707107, 8.2, 0, -3.2)
+npc_id = "neighbor_hana"
+display_name = "Hana"
+role_title = "Park Bench"
+visual_kind = "person"
+primary_color = Color(0.45, 0.76, 0.62, 1)
+secondary_color = Color(0.92, 0.76, 0.44, 1)
+dialogue_lines = PackedStringArray("Oh, looking for {pet}? A fluffy white pup zoomed right past this bench!", "I heard happy barking over by the blue swing set!")
+quest_event_id = ""
+secondary_quest_event_id = "delivered_bread_hana"
+secondary_dialogue_lines = PackedStringArray("Ooh, warm Melon Bread from Sunny Bakery! Thank you so much, Kenta!", "Tell Baker Kenji it smells amazing!")
+clue_id = "clue_hana_park"
+clue_title = "Hana's Park Bench Tip"
+clue_location = "Park Entrance"
+clue_summary = "Hana spotted {pet} wagging happily near the blue playground swings."
+xp_reward = 20
+
+[node name="PetDogNPC" parent="Interactables" instance=ExtResource("6_npc")]
+transform = Transform3D(-0.5, 0, -0.866025, 0, 1, 0, 0.866025, 0, -0.5, 12.2, 0, -10.5)
+npc_id = "pet_dog"
+display_name = "{pet}"
+role_title = "Best Buddy"
+visual_kind = "dog"
+dialogue_lines = PackedStringArray("Arf! Arf! ({pet} spins in circles happily!)", "You found {pet} safe and sound by the swings! Time to explore the neighborhood together.")
+quest_event_id = "found_pet_dog"
+follow_player_after_talk = true
+clue_id = "clue_found_pet"
+clue_title = "Reunited with {pet}!"
+clue_location = "Park Swings"
+clue_summary = "Found {pet} playing happily under the blue swing set."
+xp_reward = 60
+
+[node name="PawClue1" parent="Interactables" instance=ExtResource("8_clue")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 0, -3.5)
+clue_id = "paw_print_1"
+clue_title = "Muddy Paw Prints #1"
+clue_location = "Upper Sandy Lane"
+clue_summary = "Fresh tiny paw prints heading north along the packed dirt lane."
+
+[node name="PawClue2" parent="Interactables" instance=ExtResource("8_clue")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.8, 0, -8.2)
+clue_id = "paw_print_2"
+clue_title = "Muddy Paw Prints #2"
+clue_location = "Boxwood Hedge Corner"
+clue_summary = "The trail curves east past the boxwood hedge toward the park courtyard."
+
+[node name="PawClue3" parent="Interactables" instance=ExtResource("8_clue")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.6, 0, -8.5)
+clue_id = "paw_print_3"
+clue_title = "Dropped Chew Bone"
+clue_location = "Park Courtyard"
+clue_summary = "{pet}'s favorite chew toy! The swings are right ahead."
+
+[node name="Snack1" parent="Interactables" instance=ExtResource("7_snack")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.0, 0, 0.5)
+pickup_id = "snack_lane_01"
+item_id = "choco_star"
+item_name = "Choco Star Box"
+
+[node name="Snack2" parent="Interactables" instance=ExtResource("7_snack")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 0, -4.0)
+pickup_id = "snack_lane_02"
+item_id = "melon_soda"
+item_name = "Melon Fizz Candy"
+box_color = Color(0.95, 0.72, 0.32, 1)
+
+[node name="Snack3" parent="Interactables" instance=ExtResource("7_snack")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.5, 0, -6.0)
+pickup_id = "snack_park_03"
+item_id = "choco_star"
+item_name = "Choco Star Box"
+
+[node name="Snack4" parent="Interactables" instance=ExtResource("7_snack")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.5, 0, -8.0)
+pickup_id = "snack_park_04"
+item_id = "strawberry_cookie"
+item_name = "Berry Biscuit"
+box_color = Color(0.94, 0.48, 0.56, 1)
+
+[node name="RoboPart1" parent="Interactables" instance=ExtResource("7_snack")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.2, 0, -14.2)
+pickup_id = "robo_part_01"
+item_id = "robo_beetle_part"
+item_name = "Robo-Beetle Wing"
+item_category = "Quest Part"
+snack_value = 0
+xp_reward = 25
+quest_event_id = "found_robo_beetle_part"
+box_color = Color(0.24, 0.58, 0.92, 1)
+
+[node name="RoboPart2" parent="Interactables" instance=ExtResource("7_snack")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.8, 0, -3.5)
+pickup_id = "robo_part_02"
+item_id = "robo_beetle_part"
+item_name = "Robo-Beetle Crest"
+item_category = "Quest Part"
+snack_value = 0
+xp_reward = 25
+quest_event_id = "found_robo_beetle_part"
+box_color = Color(0.95, 0.78, 0.24, 1)
+
+[node name="RoboPart3" parent="Interactables" instance=ExtResource("7_snack")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.0, 0, -16.2)
+pickup_id = "robo_part_03"
+item_id = "robo_beetle_part"
+item_name = "Robo-Beetle Core"
+item_category = "Quest Part"
+snack_value = 0
+xp_reward = 25
+quest_event_id = "found_robo_beetle_part"
+box_color = Color(0.22, 0.74, 0.62, 1)
+
+[node name="RoboPart4" parent="Interactables" instance=ExtResource("7_snack")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.5, 0, -12.0)
+pickup_id = "robo_part_04"
+item_id = "robo_beetle_part"
+item_name = "Robo-Beetle Thruster"
+item_category = "Quest Part"
+snack_value = 0
+xp_reward = 25
+quest_event_id = "found_robo_beetle_part"
+box_color = Color(0.9, 0.34, 0.3, 1)
+
+[node name="SnackStand" parent="Interactables" instance=ExtResource("10_stand")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -4.7, 0, -12.2)
+
+[node name="ParkBounceToy" parent="Interactables" instance=ExtResource("11_bounce")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.5, 0, -6.5)
+
+[node name="ParkRestBench" parent="Interactables" instance=ExtResource("12_rest")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.0, 0, -14.5)
+
+[node name="BakerNPC" parent="Interactables" instance=ExtResource("6_npc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 0, -28.4)
+npc_id = "baker_kenji"
+display_name = "Baker Kenji"
+role_title = "Sunny Bakery"
+visual_kind = "person"
+primary_color = Color(0.98, 0.96, 0.9, 1)
+secondary_color = Color(0.88, 0.5, 0.28, 1)
+dialogue_lines = PackedStringArray("Welcome to Sunny Bakery, Kenta! Fresh Melon Bread just came out of the oven!", "Could you deliver a warm loaf to Hana over by the park bench?")
+quest_event_id = "talked_to_baker"
+secondary_quest_event_id = "finished_bakery_delivery"
+secondary_dialogue_lines = PackedStringArray("Hana loved the Melon Bread? You're a true Grand Neighborhood Champion!", "Here's a Golden Baker's Badge for you and {pet}!")
+clue_id = "clue_sunny_bakery"
+clue_title = "Sunny Bakery Delivery"
+clue_location = "Sunny Bakery"
+clue_summary = "Helped Baker Kenji deliver warm Melon Bread across the neighborhood."
+xp_reward = 35
+
+[node name="Player" parent="." instance=ExtResource("1_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0.1, 3.0)
+
+[node name="HUD" parent="." instance=ExtResource("2_hud")]

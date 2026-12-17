@@ -1,0 +1,16 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/BounceToy.gd" id="1_bounce"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_pad"]
+height = 0.6
+radius = 0.75
+
+[node name="BounceToy" type="Area3D"]
+collision_layer = 4
+collision_mask = 2
+script = ExtResource("1_bounce")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+shape = SubResource("CylinderShape3D_pad")

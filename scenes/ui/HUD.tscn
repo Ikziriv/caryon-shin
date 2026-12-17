@@ -1,0 +1,247 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/HUD.gd" id="1_hud"]
+[ext_resource type="Script" path="res://scripts/ui/Minimap.gd" id="2_minimap"]
+[ext_resource type="Shader" path="res://shaders/minimap_circle.gdshader" id="3_shader"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui/pill_under.png" id="4_pill_under"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui/pill_over.png" id="5_pill_over"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui/pill_progress.png" id="6_pill_prog"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui/icon_heart.png" id="7_heart"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui/icon_snack.png" id="8_snack"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui/icon_star.png" id="9_star"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/neighborhood_map.png" id="10_map"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_health_rim"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(1, 1, 1, 0.96)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+shadow_color = Color(0.12, 0.08, 0.05, 0.28)
+shadow_size = 6
+shadow_offset = Vector2(0, 3)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_snack_badge"]
+content_margin_left = 12.0
+content_margin_top = 4.0
+content_margin_right = 16.0
+content_margin_bottom = 4.0
+bg_color = Color(0.24, 0.16, 0.12, 0.52)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_banner"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+bg_color = Color(0.18, 0.12, 0.09, 0.78)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_minimap"]
+shader = ExtResource("3_shader")
+shader_parameter/map_texture = ExtResource("10_map")
+shader_parameter/center_uv = Vector2(0.5, 0.5)
+shader_parameter/view_fraction = 0.34
+shader_parameter/map_rotation = 0.0
+shader_parameter/outside_color = Color(0.62, 0.80, 0.48, 1)
+shader_parameter/border_color = Color(1, 1, 1, 1)
+shader_parameter/border_inner_color = Color(0.84, 0.87, 0.90, 1)
+shader_parameter/border_width = 0.045
+shader_parameter/inner_ring_width = 0.015
+shader_parameter/inner_shadow = 0.18
+
+[node name="HUD" type="CanvasLayer"]
+layer = 10
+script = ExtResource("1_hud")
+
+[node name="Margin" type="MarginContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 26
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 24
+
+[node name="Root" type="Control" parent="Margin"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="TopLeft" type="VBoxContainer" parent="Margin/Root"]
+layout_mode = 0
+offset_right = 260.0
+offset_bottom = 100.0
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="HealthRow" type="HBoxContainer" parent="Margin/Root/TopLeft"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = -8
+
+[node name="HeartIcon" type="TextureRect" parent="Margin/Root/TopLeft/HealthRow"]
+z_index = 2
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("7_heart")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="HealthRim" type="PanelContainer" parent="Margin/Root/TopLeft/HealthRow"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_health_rim")
+
+[node name="HealthBar" type="TextureProgressBar" parent="Margin/Root/TopLeft/HealthRow/HealthRim"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 22)
+layout_mode = 2
+mouse_filter = 2
+max_value = 3.0
+step = 0.01
+value = 3.0
+nine_patch_stretch = true
+stretch_margin_left = 16
+stretch_margin_right = 16
+texture_under = ExtResource("4_pill_under")
+texture_over = ExtResource("5_pill_over")
+texture_progress = ExtResource("6_pill_prog")
+tint_progress = Color(0.96, 0.34, 0.40, 1)
+
+[node name="HealthLabel" type="Label" parent="Margin/Root/TopLeft/HealthRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+text = "3/3"
+
+[node name="SnackRow" type="HBoxContainer" parent="Margin/Root/TopLeft"]
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="SnackIcon" type="TextureRect" parent="Margin/Root/TopLeft/SnackRow"]
+custom_minimum_size = Vector2(38, 38)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("8_snack")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SnackBadge" type="PanelContainer" parent="Margin/Root/TopLeft/SnackRow"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_snack_badge")
+
+[node name="SnackLabel" type="Label" parent="Margin/Root/TopLeft/SnackRow/SnackBadge"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.18, 0.11, 0.07, 0.85)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 24
+text = "42"
+
+[node name="TopRight" type="HBoxContainer" parent="Margin/Root"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -360.0
+offset_bottom = 44.0
+grow_horizontal = 0
+mouse_filter = 2
+alignment = 2
+theme_override_constants/separation = 10
+
+[node name="StarIcon" type="TextureRect" parent="Margin/Root/TopRight"]
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("9_star")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="QuestLabel" type="Label" parent="Margin/Root/TopRight"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.16, 0.11, 0.08, 0.9)
+theme_override_colors/font_shadow_color = Color(0.1, 0.08, 0.06, 0.45)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 2
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 24
+text = "Find Mochi!"
+
+[node name="Minimap" type="Control" parent="Margin/Root"]
+custom_minimum_size = Vector2(172, 172)
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -172.0
+offset_top = -172.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+script = ExtResource("2_minimap")
+map_texture = ExtResource("10_map")
+
+[node name="Map" type="ColorRect" parent="Margin/Root/Minimap"]
+material = SubResource("ShaderMaterial_minimap")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Overlay" type="Control" parent="Margin/Root/Minimap"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="StorageBanner" type="PanelContainer" parent="Margin/Root"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_top = -40.0
+offset_right = 380.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_banner")
+
+[node name="StorageLabel" type="Label" parent="Margin/Root/StorageBanner"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.93, 0.85, 1)
+theme_override_font_sizes/font_size = 13
+text = "Progress won't persist in this browser window."

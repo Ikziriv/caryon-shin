@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+	<title>$GODOT_PROJECT_NAME</title>
+	<style>
+		html, body {
+			margin: 0;
+			padding: 0;
+			width: 100%;
+			height: 100%;
+			overflow: hidden;
+			background: linear-gradient(180deg, #4b9be6 0%, #9fd3f7 68%, #7ec256 68%, #d9b882 100%);
+			font-family: "Fredoka", "Nunito", "Quicksand", "Trebuchet MS", "Segoe UI", sans-serif;
+			touch-action: none;
+			user-select: none;
+			-webkit-user-select: none;
+		}
+		#canvas {
+			display: block;
+			width: 100%;
+			height: 100%;
+			margin: 0;
+			padding: 0;
+			outline: none;
+		}
+		#status {
+			position: fixed;
+			inset: 0;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			background: linear-gradient(180deg, #4b9be6 0%, #9fd3f7 66%, #7ec256 66%, #d9b882 100%);
+			transition: opacity 0.35s ease;
+			z-index: 20;
+		}
+		#status.hidden {
+			opacity: 0;
+			pointer-events: none;
+		}
+		.card {
+			background: rgba(255, 248, 232, 0.96);
+			border: 4px solid #3e2618;
+			border-radius: 26px;
+			padding: 28px 34px;
+			width: min(440px, 86vw);
+			text-align: center;
+			box-shadow: 0 10px 26px rgba(36, 22, 12, 0.28);
+		}
+		.title {
+			margin: 0 0 6px;
+			font-size: 28px;
+			font-weight: 800;
+			color: #e04b38;
+			text-shadow: 0 2px 0 #3e2618;
+		}
+		.sub {
+			margin: 0 0 18px;
+			font-size: 14px;
+			font-weight: 600;
+			color: #5c4230;
+		}
+		.bar-track {
+			width: 100%;
+			height: 20px;
+			background: #5b3a29;
+			border: 3px solid #3e2618;
+			border-radius: 999px;
+			overflow: hidden;
+			box-sizing: border-box;
+		}
+		.bar-fill {
+			height: 100%;
+			width: 0%;
+			background: linear-gradient(180deg, #ff7a84 0%, #f04856 100%);
+			border-radius: 999px;
+			transition: width 0.12s ease-out;
+		}
+		#status-notice {
+			display: none;
+			margin-top: 14px;
+			padding: 10px 14px;
+			background: #ffe3de;
+			border: 2px solid #c94436;
+			border-radius: 12px;
+			color: #7a2118;
+			font-size: 13px;
+			font-weight: 600;
+		}
+	</style>
+	$GODOT_HEAD_INCLUDE
+</head>
+<body>
+	<canvas id="canvas">Your browser does not support HTML5 Canvas / WebGL 2.0.</canvas>
+
+	<div id="status">
+		<div class="card">
+			<h1 class="title">Kenta's Sunny Neighborhood</h1>
+			<p class="sub" id="status-label">Warming up the neighborhood...</p>
+			<div class="bar-track">
+				<div class="bar-fill" id="status-progress"></div>
+			</div>
+			<div id="status-notice"></div>
+		</div>
+	</div>
+
+	<script src="$GODOT_URL"></script>
+	<script>
+		const GODOT_CONFIG = $GODOT_CONFIG;
+		const engine = new Engine(GODOT_CONFIG);
+
+		(function () {
+			const statusOverlay = document.getElementById('status');
+			const statusLabel = document.getElementById('status-label');
+			const statusProgress = document.getElementById('status-progress');
+			const statusNotice = document.getElementById('status-notice');
+
+			function showError(msg) {
+				statusLabel.textContent = 'Could not start WebGL 2.0';
+				statusNotice.style.display = 'block';
+				statusNotice.textContent = msg;
+			}
+
+			if (!Engine.isWebGLAvailable()) {
+				showError('WebGL 2.0 is required. Please enable hardware acceleration or try Chrome, Firefox, or Edge.');
+				return;
+			}
+
+			engine.startGame({
+				onProgress: function (current, total) {
+					if (total > 0) {
+						const pct = Math.min(100, Math.round((current / total) * 100));
+						statusProgress.style.width = pct + '%';
+						statusLabel.textContent = 'Loading neighborhood... ' + pct + '%';
+					} else {
+						statusProgress.style.width = '100%';
+						statusLabel.textContent = 'Starting adventure...';
+					}
+				},
+			}).then(function () {
+				statusOverlay.classList.add('hidden');
+				setTimeout(function () { statusOverlay.remove(); }, 400);
+			}, function (err) {
+				showError(err instanceof Error ? err.message : String(err));
+			});
+		}());
+	</script>
+</body>
+</html>

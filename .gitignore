@@ -1,0 +1,11 @@
+# Godot 4
+.godot/
+*.import.tmp
+*.translation
+
+# Export output
+build/
+
+# OS / editor
+.DS_Store
+Thumbs.db
