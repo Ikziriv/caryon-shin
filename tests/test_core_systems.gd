@@ -264,6 +264,14 @@ func test_main_scene_npc_clue_story_loop() -> bool:
 	assert_eq(gm.get_explorer_rank(), "Grand Neighborhood Champion", "unlocks Grand Champion rank")
 	assert_eq(beacon._has_target, false, "ObjectiveBeacon hides after all 3 chapters complete")
 
+	# Verify Map & Fast-Travel (warps Kenta + following Mochi cleanly)
+	hud.open_map()
+	assert_eq(hud._map_backdrop.visible, true, "Neighborhood Map modal opens")
+	var dest := Vector3(3.5, 0.2, -26.5)
+	assert_eq(hud.fast_travel_to("Sunny Bakery", dest), true, "fast_travel_to succeeds")
+	assert_eq(player.global_position.is_equal_approx(dest), true, "Kenta warped to Sunny Bakery")
+	assert_eq(dog.global_position.distance_to(dest) < 3.0, true, "Following Mochi warped beside Kenta")
+
 	# Verify Profile, Pause & Photo Mode toggles cleanly
 	hud.open_profile()
 	hud.close_profile()

@@ -10,6 +10,14 @@ extends CanvasLayer
 
 const COZY_THEME := preload("res://assets/ui/cozy_theme.tres")
 const TOUCH_CONTROLS_SCRIPT := preload("res://scripts/ui/TouchControls.gd")
+const MAP_TEXTURE := preload("res://assets/textures/map/neighborhood_map.png")
+
+const FAST_TRAVEL_POINTS := [
+	{"name": "Front Yard Gate (Mom)", "pos": Vector3(-2.5, 0.2, -1.5)},
+	{"name": "Sandy Lane Vending Machine", "pos": Vector3(-2.8, 0.2, -12.2)},
+	{"name": "Park Playground & Swings", "pos": Vector3(11.5, 0.2, -8.5)},
+	{"name": "Sunny Bakery (Crosswalk)", "pos": Vector3(3.5, 0.2, -26.5)},
+]
 
 @onready var _margin: MarginContainer = $Margin
 @onready var _root: Control = $Margin/Root
@@ -60,6 +68,10 @@ var _pause_time_btn: Button
 var _touch_controls: Control
 var _photo_mode: bool = false
 
+# Neighborhood Map & Fast-Travel modal
+var _map_backdrop: ColorRect
+var _map_close_btn: Button
+
 
 func _ready() -> void:
 	_margin.theme = COZY_THEME
@@ -69,6 +81,7 @@ func _ready() -> void:
 	_build_level_pill()
 	_build_dialogue_box()
 	_build_profile_modal()
+	_build_map_modal()
 	_build_pause_menu()
 	_build_toast()
 
@@ -118,17 +131,24 @@ func _unhandled_input(event: InputEvent) -> void:
 			toggle_photo_mode()
 			get_viewport().set_input_as_handled()
 			return
-		if k == KEY_T and not _dialogue_panel.visible and not _profile_backdrop.visible and not _pause_backdrop.visible:
+		if k == KEY_T and not _dialogue_panel.visible and not _profile_backdrop.visible and not _pause_backdrop.visible and not _map_backdrop.visible:
 			_cycle_time_of_day()
 			get_viewport().set_input_as_handled()
 			return
+		if k == KEY_M and not _dialogue_panel.visible and not _profile_backdrop.visible and not _pause_backdrop.visible and not _photo_mode:
+			toggle_map()
+			get_viewport().set_input_as_handled()
+			return
 		if k == KEY_P or k == KEY_TAB:
-			if not _dialogue_panel.visible and not _pause_backdrop.visible and not _photo_mode:
+			if not _dialogue_panel.visible and not _pause_backdrop.visible and not _map_backdrop.visible and not _photo_mode:
 				toggle_profile()
 				get_viewport().set_input_as_handled()
 		elif k == KEY_ESCAPE:
 			if _photo_mode:
 				toggle_photo_mode()
+				get_viewport().set_input_as_handled()
+			elif _map_backdrop.visible:
+				close_map()
 				get_viewport().set_input_as_handled()
 			elif _profile_backdrop.visible:
 				close_profile()
@@ -597,6 +617,119 @@ func _cycle_time_of_day() -> void:
 	_show_toast("Time of Day: %s" % label)
 
 
+func toggle_map() -> void:
+	if _map_backdrop.visible:
+		close_map()
+	else:
+		open_map()
+
+
+func open_map() -> void:
+	var am = get_node_or_null(^"/root/AudioManager")
+	if am:
+		am.play_ui_click()
+	_map_backdrop.visible = true
+	_set_player_input(false)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_map_close_btn.grab_focus()
+
+
+func close_map() -> void:
+	var am = get_node_or_null(^"/root/AudioManager")
+	if am:
+		am.play_ui_click()
+	_map_backdrop.visible = false
+	_set_player_input(true)
+
+
+func fast_travel_to(landmark_name: String, dest: Vector3) -> bool:
+	var player := get_tree().get_first_node_in_group(&"player") as CharacterBody3D
+	if player == null:
+		return false
+	player.global_position = dest
+	player.velocity = Vector3.ZERO
+	var dog := get_tree().get_first_node_in_group(&"pet_companion") as Node3D
+	if dog and dog.has_method(&"is_following") and dog.call(&"is_following"):
+		dog.global_position = dest + Vector3(1.5, 0.0, 1.2)
+	CozyVFX.spawn_sparkle(player.get_parent(), dest, Color("a8f0ff"), 8)
+	var am = get_node_or_null(^"/root/AudioManager")
+	if am:
+		am.play_clue_found()
+	_map_backdrop.visible = false
+	_set_player_input(true)
+	_show_toast("Arrived: %s" % landmark_name)
+	return true
+
+
+func _build_map_modal() -> void:
+	_map_backdrop = ColorRect.new()
+	_map_backdrop.visible = false
+	_map_backdrop.color = Color(0.08, 0.06, 0.04, 0.62)
+	_map_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(_map_backdrop)
+
+	var card := PanelContainer.new()
+	card.set_anchors_preset(Control.PRESET_CENTER)
+	card.offset_left = -360
+	card.offset_right = 360
+	card.offset_top = -235
+	card.offset_bottom = 235
+	card.add_theme_stylebox_override(
+		&"panel", _make_box(Color(1.0, 0.97, 0.91, 0.99), Color("3e2618"), 22, 22)
+	)
+	_map_backdrop.add_child(card)
+
+	var outer := VBoxContainer.new()
+	outer.add_theme_constant_override(&"separation", 14)
+	card.add_child(outer)
+
+	var top := HBoxContainer.new()
+	outer.add_child(top)
+
+	var title := Label.new()
+	title.text = "Neighborhood Map & Fast-Travel"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.add_theme_color_override(&"font_color", Color("3e2618"))
+	title.add_theme_font_size_override(&"font_size", 24)
+	top.add_child(title)
+
+	_map_close_btn = Button.new()
+	_map_close_btn.text = "Close [M]"
+	_map_close_btn.pressed.connect(close_map)
+	top.add_child(_map_close_btn)
+
+	var row := HBoxContainer.new()
+	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	row.add_theme_constant_override(&"separation", 18)
+	outer.add_child(row)
+
+	var map_img := TextureRect.new()
+	map_img.texture = MAP_TEXTURE
+	map_img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	map_img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	map_img.custom_minimum_size = Vector2(320, 320)
+	row.add_child(map_img)
+
+	var right := VBoxContainer.new()
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.add_theme_constant_override(&"separation", 10)
+	row.add_child(right)
+
+	var hint := Label.new()
+	hint.text = "Choose a Landmark to Fast-Travel:"
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.add_theme_color_override(&"font_color", Color("5c4230"))
+	hint.add_theme_font_size_override(&"font_size", 16)
+	right.add_child(hint)
+
+	for pt in FAST_TRAVEL_POINTS:
+		var btn := Button.new()
+		btn.text = String(pt["name"])
+		btn.custom_minimum_size = Vector2(0, 44)
+		btn.pressed.connect(fast_travel_to.bind(String(pt["name"]), pt["pos"]))
+		right.add_child(btn)
+
+
 func toggle_photo_mode() -> void:
 	_photo_mode = not _photo_mode
 	_margin.visible = not _photo_mode
@@ -669,6 +802,14 @@ func _build_pause_menu() -> void:
 	_pause_resume_btn.text = "Resume"
 	_pause_resume_btn.pressed.connect(close_pause)
 	vbox.add_child(_pause_resume_btn)
+
+	var map_btn := Button.new()
+	map_btn.text = "Neighborhood Map [M]"
+	map_btn.pressed.connect(func():
+		_pause_backdrop.visible = false
+		open_map()
+	)
+	vbox.add_child(map_btn)
 
 	var profile_btn := Button.new()
 	profile_btn.text = "Explorer Profile [P]"

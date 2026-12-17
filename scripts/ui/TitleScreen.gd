@@ -203,6 +203,7 @@ func _build_ui() -> void:
 		+ "• E: Talk to NPCs, Inspect Clues & Use Stands\n"
 		+ "• F: Toss Fetch Ball for Mochi (after reunion!)\n"
 		+ "• T: Switch Time of Day (Morning / Afternoon / Sunset)\n"
+		+ "• M: Neighborhood Map & Landmark Fast-Travel\n"
 		+ "• P / Tab: Explorer Profile & Pet Search History\n"
 		+ "• Esc: Pause Menu, Sound & Touch Controls\n\n"
 		+ "Creative Inspiration:\n"
