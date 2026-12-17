@@ -1,4 +1,4 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene load_steps=21 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/Player.tscn" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/ui/HUD.tscn" id="2_hud"]
@@ -14,6 +14,7 @@
 [ext_resource type="PackedScene" path="res://scenes/interactables/RestBench.tscn" id="12_rest"]
 [ext_resource type="Script" path="res://scripts/world/ObjectiveBeacon.gd" id="13_beacon"]
 [ext_resource type="Script" path="res://scripts/world/ChunkLoader.gd" id="14_chunks"]
+[ext_resource type="Script" path="res://scripts/world/TimeOfDayManager.gd" id="15_tod"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_sky"]
 shader = ExtResource("4_sky_shader")
@@ -112,6 +113,9 @@ script = ExtResource("13_beacon")
 
 [node name="ChunkLoader" type="Node" parent="."]
 script = ExtResource("14_chunks")
+
+[node name="TimeOfDayManager" type="Node" parent="."]
+script = ExtResource("15_tod")
 
 [node name="Interactables" type="Node3D" parent="."]
 

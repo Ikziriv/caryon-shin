@@ -169,6 +169,14 @@ func test_main_scene_npc_clue_story_loop() -> bool:
 	assert_eq(beacon != null and beacon._has_target, true, "ObjectiveBeacon tracks initial quest target")
 	assert_eq(chunks != null and chunks.get_tracked_chunk_count() >= 5, true, "ChunkLoader tracks neighborhood zones")
 	chunks.update_visibility()
+
+	# Verify TimeOfDayManager cycles Afternoon -> Sunset -> Morning -> Afternoon
+	var tod = main.get_node_or_null(^"TimeOfDayManager")
+	assert_eq(tod != null, true, "TimeOfDayManager present in Main.tscn")
+	if tod:
+		assert_eq(tod.cycle_period(true), "Golden Sunset", "cycles to Golden Sunset")
+		assert_eq(tod.cycle_period(true), "Fresh Morning", "cycles to Fresh Morning")
+		assert_eq(tod.cycle_period(true), "Sunny Afternoon", "cycles back to Sunny Afternoon")
 	assert_eq(hud._touch_controls != null, true, "TouchControls mounted in HUD")
 	hud._touch_controls.set_touch_visible(true)
 	hud._touch_controls.set_touch_visible(false)

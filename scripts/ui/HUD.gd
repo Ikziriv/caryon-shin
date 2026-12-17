@@ -56,6 +56,7 @@ var _profile_close_btn: Button
 var _pause_backdrop: ColorRect
 var _pause_resume_btn: Button
 var _pause_sound_btn: Button
+var _pause_time_btn: Button
 var _touch_controls: Control
 var _photo_mode: bool = false
 
@@ -115,6 +116,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if k == KEY_F2:
 			toggle_photo_mode()
+			get_viewport().set_input_as_handled()
+			return
+		if k == KEY_T and not _dialogue_panel.visible and not _profile_backdrop.visible and not _pause_backdrop.visible:
+			_cycle_time_of_day()
 			get_viewport().set_input_as_handled()
 			return
 		if k == KEY_P or k == KEY_TAB:
@@ -579,6 +584,19 @@ func _add_list_label(parent: VBoxContainer, txt: String, col: Color) -> void:
 	parent.add_child(l)
 
 
+func _cycle_time_of_day() -> void:
+	var tod = get_parent().get_node_or_null(^"TimeOfDayManager") if get_parent() else null
+	if tod == null or not tod.has_method(&"cycle_period"):
+		return
+	var label: String = tod.call(&"cycle_period", false)
+	var am = get_node_or_null(^"/root/AudioManager")
+	if am:
+		am.play_ui_click()
+	if _pause_time_btn:
+		_pause_time_btn.text = "Time: %s [T]" % label
+	_show_toast("Time of Day: %s" % label)
+
+
 func toggle_photo_mode() -> void:
 	_photo_mode = not _photo_mode
 	_margin.visible = not _photo_mode
@@ -695,6 +713,11 @@ func _build_pause_menu() -> void:
 			am.play_ui_click()
 	)
 	vbox.add_child(touch_btn)
+
+	_pause_time_btn = Button.new()
+	_pause_time_btn.text = "Time: Sunny Afternoon [T]"
+	_pause_time_btn.pressed.connect(_cycle_time_of_day)
+	vbox.add_child(_pause_time_btn)
 
 	var photo_btn := Button.new()
 	photo_btn.text = "Photo Mode [F2]"
