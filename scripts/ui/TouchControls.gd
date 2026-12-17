@@ -49,6 +49,7 @@ func _build_controls() -> void:
 	actions.add_theme_constant_override(&"separation", 10)
 	add_child(actions)
 
+	actions.add_child(_make_action_btn("Fetch", &"throw_ball"))
 	actions.add_child(_make_action_btn("Talk", &"interact"))
 	actions.add_child(_make_action_btn("Dash", &"dash"))
 	actions.add_child(_make_action_btn("Jump", &"jump"))

@@ -201,6 +201,7 @@ func _build_ui() -> void:
 		+ "• Mouse / Right Stick: Look Around\n"
 		+ "• Space: Jump   |   Shift: Sprint   |   Q: Dash\n"
 		+ "• E: Talk to NPCs, Inspect Clues & Use Stands\n"
+		+ "• F: Toss Fetch Ball for Mochi (after reunion!)\n"
 		+ "• P / Tab: Explorer Profile & Pet Search History\n"
 		+ "• Esc: Pause Menu, Sound & Touch Controls\n\n"
 		+ "Creative Inspiration:\n"

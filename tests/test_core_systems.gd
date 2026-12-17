@@ -219,6 +219,16 @@ func test_main_scene_npc_clue_story_loop() -> bool:
 	assert_eq(gm.search_history.size(), 5, "all 5 story milestones logged in search history")
 	assert_eq(gm.level >= 2, true, "story XP rewards level up player")
 
+	# Verify Fetch mini-game with Mochi
+	var snacks_before_fetch: int = gm.snacks
+	var ball: Node3D = player.throw_fetch_ball()
+	assert_eq(ball != null, true, "player throws FetchBall after reunion")
+	assert_eq(dog.is_busy_fetching(), true, "Mochi starts chasing FetchBall")
+	dog.complete_fetch_now()
+	assert_eq(dog.is_busy_fetching(), false, "Mochi finishes fetch return")
+	assert_eq(gm.fetch_catches, 1, "fetch_catches incremented")
+	assert_eq(gm.snacks, snacks_before_fetch + 1, "fetch awards +1 bonus snack")
+
 	# Chapter 2: collect 4 Robo-Beetle parts and return to Mom at the yard
 	for p_name in ["RoboPart1", "RoboPart2", "RoboPart3", "RoboPart4"]:
 		var part = main.get_node_or_null("Interactables/" + p_name)

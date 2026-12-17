@@ -21,6 +21,8 @@ extends CharacterBody3D
 ## * Missing input actions are registered at runtime with sensible defaults, so
 ##   the scene works even before the Input Map is configured in the editor.
 
+const FETCH_BALL_SCENE := preload("res://scenes/interactables/FetchBall.tscn")
+
 signal state_changed(new_state: State, old_state: State)
 signal jumped
 signal landed
@@ -279,6 +281,9 @@ func _handle_actions(move_dir: Vector3, on_floor: bool) -> void:
 	if Input.is_action_just_pressed(&"interact") and on_floor and _dash_timer <= 0.0:
 		_try_interact()
 
+	if Input.is_action_just_pressed(&"throw_ball") and on_floor and _dash_timer <= 0.0:
+		throw_fetch_ball()
+
 
 func _apply_gravity(delta: float, on_floor: bool) -> void:
 	if on_floor and velocity.y <= 0.0:
@@ -404,6 +409,30 @@ func _apply_camera_rotation() -> void:
 
 ## Calls `interact(player)` on the nearest overlapping node (or its parent)
 ## that implements it. Only runs on button press, so overlap queries are cheap.
+## Tosses a bouncy FetchBall for Mochi to chase and return!
+func throw_fetch_ball() -> Node3D:
+	var dog = get_tree().get_first_node_in_group(&"pet_companion")
+	if dog == null or not dog.has_method(&"is_following") or not dog.call(&"is_following"):
+		var qm = get_node_or_null(^"/root/QuestManager")
+		var pet_name: String = qm.PET_NAME if qm else "Mochi"
+		CozyVFX.spawn_popup(get_parent(), global_position, "Find %s first to play Fetch!" % pet_name, Color("a8f0ff"))
+		return null
+	if dog.has_method(&"is_busy_fetching") and dog.call(&"is_busy_fetching"):
+		return null
+
+	var ball := FETCH_BALL_SCENE.instantiate() as Node3D
+	get_parent().add_child(ball)
+	var dir := _get_facing_dir()
+	var origin := global_position + dir * 0.55 + Vector3(0.0, 0.95, 0.0)
+	ball.call(&"launch", origin, dir, 10.5, 5.4)
+	dog.call(&"start_fetch", ball)
+	var am = get_node_or_null(^"/root/AudioManager")
+	if am:
+		am.play_jump()
+	_interact_timer = 0.25
+	return ball
+
+
 func _try_interact() -> void:
 	var target := _find_nearest_interactable()
 	_interact_timer = interact_duration
@@ -576,6 +605,7 @@ static func _ensure_input_actions() -> void:
 	_add_action(&"sprint", [KEY_SHIFT], [JOY_BUTTON_LEFT_STICK], [])
 	_add_action(&"dash", [KEY_Q], [JOY_BUTTON_B], [])
 	_add_action(&"interact", [KEY_E], [JOY_BUTTON_X], [])
+	_add_action(&"throw_ball", [KEY_F], [JOY_BUTTON_Y], [])
 	_add_action(&"camera_left", [], [], [[JOY_AXIS_RIGHT_X, -1.0]])
 	_add_action(&"camera_right", [], [], [[JOY_AXIS_RIGHT_X, 1.0]])
 	_add_action(&"camera_up", [], [], [[JOY_AXIS_RIGHT_Y, -1.0]])

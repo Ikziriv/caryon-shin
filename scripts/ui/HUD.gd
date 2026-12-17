@@ -336,9 +336,9 @@ func _refresh_profile() -> void:
 	var objective: String = qm.get_objective_text() if qm else "Explore the neighborhood."
 
 	var rank: String = gm.get_explorer_rank() if gm.has_method(&"get_explorer_rank") else gm.PLAYER_TITLE
-	_profile_stats_label.text = "%s — %s\nExplorer Level: %d   |   XP: %d / %d\nHealth: %d / %d   |   Snacks: %d\nCurrent Goal: %s" % [
+	_profile_stats_label.text = "%s — %s\nExplorer Level: %d   |   XP: %d / %d\nHealth: %d / %d   |   Snacks: %d   |   Fetch Catches: %d\nCurrent Goal: %s" % [
 		gm.PLAYER_NAME, rank, gm.level, gm.xp, needed,
-		gm.health, gm.max_health, gm.snacks, objective
+		gm.health, gm.max_health, gm.snacks, gm.fetch_catches, objective
 	]
 	_profile_xp_bar.max_value = maxf(float(needed), 1.0)
 	_profile_xp_bar.value = float(gm.xp)

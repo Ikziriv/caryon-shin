@@ -34,11 +34,15 @@ var _visual_root: Node3D
 var _bob_t: float = 0.0
 var _talked: bool = false
 var _following: bool = false
+var _fetch_ball: Node3D = null
+var _fetch_phase: int = 0  # 0 = none, 1 = chasing ball, 2 = returning to Kenta
 
 
 func _ready() -> void:
 	collision_layer = 1 | 4  # World + Interactables
 	add_to_group(&"minimap_poi")
+	if visual_kind == "dog":
+		add_to_group(&"pet_companion")
 	set_meta(&"minimap_color", Color("72e088") if visual_kind == "dog" else Color("ffd23f"))
 	_build_visual()
 	if not Engine.is_editor_hint() and follow_player_after_talk:
@@ -53,7 +57,9 @@ func _process(delta: float) -> void:
 
 	var player := get_tree().get_first_node_in_group(&"player") as Node3D
 	var moving := false
-	if _following and player != null:
+	if _fetch_phase != 0:
+		moving = _tick_fetch(delta, player)
+	elif _following and player != null:
 		var to_player := player.global_position - global_position
 		to_player.y = 0.0
 		var dist := to_player.length()
@@ -84,6 +90,72 @@ func _process(delta: float) -> void:
 
 func is_following() -> bool:
 	return _following
+
+
+func is_busy_fetching() -> bool:
+	return _fetch_phase != 0 and is_instance_valid(_fetch_ball)
+
+
+func start_fetch(ball: Node3D) -> bool:
+	if not _following or ball == null or is_busy_fetching():
+		return false
+	_fetch_ball = ball
+	_fetch_phase = 1
+	CozyVFX.spawn_hearts(get_parent(), global_position, 3)
+	return true
+
+
+func _tick_fetch(delta: float, player: Node3D) -> bool:
+	if not is_instance_valid(_fetch_ball) or player == null:
+		_fetch_phase = 0
+		_fetch_ball = null
+		return false
+
+	if _fetch_phase == 1:
+		# Sprint after the bouncing ball
+		var target := _fetch_ball.global_position
+		var to_ball := target - global_position
+		to_ball.y = 0.0
+		var dist := to_ball.length()
+		if dist <= 0.75:
+			_fetch_ball.call(&"attach_to_dog", self)
+			_fetch_phase = 2
+			var am = get_node_or_null(^"/root/AudioManager")
+			if am:
+				am.play_voice_blip(1.32)
+			CozyVFX.spawn_sparkle(get_parent(), global_position, Color("ffd84a"), 5)
+			return true
+		var dir := to_ball / dist
+		global_position += dir * minf((follow_speed * 1.65) * delta, dist)
+		rotation.y = lerp_angle(rotation.y, atan2(dir.x, dir.z), 1.0 - exp(-14.0 * delta))
+		return true
+
+	# Phase 2: Trot proudly back to Kenta and drop the ball!
+	var to_p := player.global_position - global_position
+	to_p.y = 0.0
+	var pdist := to_p.length()
+	if pdist <= 1.65:
+		complete_fetch_now()
+		return false
+	var pdir := to_p / pdist
+	global_position += pdir * minf((follow_speed * 1.35) * delta, pdist)
+	rotation.y = lerp_angle(rotation.y, atan2(pdir.x, pdir.z), 1.0 - exp(-12.0 * delta))
+	return true
+
+
+func complete_fetch_now() -> void:
+	if is_instance_valid(_fetch_ball):
+		_fetch_ball.call(&"complete_return")
+	_fetch_ball = null
+	_fetch_phase = 0
+	var gm = get_node_or_null(^"/root/GameManager")
+	if gm:
+		gm.record_fetch_catch(15, 1)
+	var am = get_node_or_null(^"/root/AudioManager")
+	if am:
+		am.play_snack_pickup()
+	CozyVFX.spawn_hearts(get_parent(), global_position, 5)
+	CozyVFX.spawn_popup(get_parent(), global_position, "Nice Catch! +15 XP  +1 Snack", Color("fff3a6"))
 
 
 func _start_following() -> void:

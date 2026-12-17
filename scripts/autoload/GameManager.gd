@@ -71,6 +71,7 @@ var health: int = MAX_HEALTH_DEFAULT:
 
 var level: int = 1
 var xp: int = 0
+var fetch_catches: int = 0
 ## Item ID -> { "name": String, "count": int, "category": String }
 var inventory: Dictionary = {}
 ## Chronological pet-search clues & sightings: Array[Dictionary]
@@ -130,6 +131,7 @@ func new_game() -> void:
 	health = max_health
 	level = 1
 	xp = 0
+	fetch_catches = 0
 	inventory.clear()
 	search_history.clear()
 	collected_ids.clear()
@@ -218,6 +220,15 @@ func record_search_clue(clue_id: String, title: String, location: String,
 	return true
 
 
+func record_fetch_catch(xp_reward: int = 15, snack_reward: int = 1) -> void:
+	fetch_catches += 1
+	if snack_reward > 0:
+		add_snacks(snack_reward)
+	if xp_reward > 0:
+		add_xp(xp_reward)
+	mark_dirty()
+
+
 func request_dialogue(speaker: String, lines: Array, role: String = "") -> void:
 	dialogue_requested.emit(speaker, lines, role)
 
@@ -294,6 +305,7 @@ func save_game() -> bool:
 			"max_health": max_health,
 			"level": level,
 			"xp": xp,
+			"fetch_catches": fetch_catches,
 		},
 		"inventory": inventory,
 		"search_history": search_history,
@@ -376,6 +388,7 @@ func _apply_save(data: Dictionary) -> void:
 	health = saved_health if saved_health > 0 else max_health  # Never resume dead.
 	level = maxi(_to_int(player.get("level"), 1), 1)
 	xp = maxi(_to_int(player.get("xp"), 0), 0)
+	fetch_catches = maxi(_to_int(player.get("fetch_catches"), 0), 0)
 
 	inventory.clear()
 	var saved_inv = data.get("inventory", {})
